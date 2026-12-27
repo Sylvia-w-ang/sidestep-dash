@@ -1,8 +1,12 @@
-import { makeWorld, obstacleMaker, shuffle, LANE, STRETCHES } from './world.js';
+import { makeWorld } from './world.js';
+import { obstacleMaker } from './props.js';
+import { shuffle, LANE } from './shapes.js';
+import { MAPS } from './maps/index.js';
 import { Tracker } from './tracker.js';
 import { sfx, wake, setMuted, music, newTune, sound } from './audio.js';
 
 const $ = id => document.getElementById(id);
+// The prefix is the game's first name; keeping it keeps everyone's saved settings and scores.
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('pier-' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('pier-' + k, JSON.stringify(v)); } catch { /* storage off */ } },
@@ -21,7 +25,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const world = makeWorld($('view'));
 const tracker = new Tracker($('video'), $('overlay'));
-let state = 'menu', useCam = false, run, x = 0, lane = 0, bodyLane = 0, stride = 0, shake = 0, items = [];
+let map = MAPS[0], state = 'menu', useCam = false, run, x = 0, lane = 0, bodyLane = 0, stride = 0, shake = 0, items = [];
 
 function setState(s) {
   state = s;
@@ -73,11 +77,11 @@ function newRun() {
   items.forEach(o => world.give(o));
   items = [];
   const p = PACE[pace()];
-  run = { dist: 0, length: p.metres, pearls: 0, lives: LIVES, hurt: 0, magnet: 0, double: 0, shield: false, coast: 0, flow: 1, speed: p.speed[0], stretch: 0, named: 0, row: 0, rows: layCourse(p), make: obstacleMaker(), pace: p };
+  run = { dist: 0, length: p.metres, pearls: 0, lives: LIVES, hurt: 0, magnet: 0, double: 0, shield: false, coast: 0, flow: 1, speed: p.speed[0], stretch: 0, named: 0, row: 0, rows: layCourse(p), make: obstacleMaker(map), pace: p };
   lane = bodyLane = 0;
   tracker.lane = 0;
-  world.reset(p.metres);
-  newTune();
+  world.reset(map, p.metres);
+  newTune(map.tune);
   showHud();
   showWay();
 }
@@ -103,6 +107,9 @@ function addRow() {
   run.row++;
 }
 
+// Creatures shuffle on the spot.
+const WIGGLES = new Set(['crab', 'penguin', 'scorpion', 'pigeon', 'critter', 'robot']);
+
 function moveItems(d, dt, t) {
   for (const o of items) {
     o.z += d;
@@ -110,7 +117,7 @@ function moveItems(d, dt, t) {
       // Barrels roll in from further back but reach the player with their row.
       o.position.z = o.spin && o.z < 0 ? o.z * 1.13 : o.z;
       if (o.spin) o.spin.rotation.x += dt * 9;
-      if (o.kind === 'crab') { o.position.x = o.x + Math.sin(t * 5 + o.seed) * 0.16; o.rotation.z = Math.sin(t * 16 + o.seed) * 0.05; }
+      if (WIGGLES.has(o.kind)) { o.position.x = o.x + Math.sin(t * 5 + o.seed) * 0.16; o.rotation.z = Math.sin(t * 16 + o.seed) * 0.05; }
       if (o.hit) { o.position.y += dt * 9; o.rotation.x -= dt * 6; o.position.z -= d * 0.7; }
     } else {
       if (run.magnet > 0 && o.pearl && o.z > -Math.max(13, run.speed * 0.6)) o.x += (x - o.x) * Math.min(1, dt * 12);
@@ -164,29 +171,36 @@ function showHud() {
   $('lives').innerHTML = [0, 1, 2].map(i => HEART.replace('X', i < run.lives ? '' : 'off')).join('');
   $('lives').setAttribute('aria-label', `${run.lives} lives left`);
 }
-// How far along the pier the runner is.
+// How far along the route the runner is.
 const left = () => Math.max(0, Math.ceil(run.length - run.dist));
 function showWay() {
   const pct = Math.min(100, Math.max(0, run.dist / run.length * 100));
   $('way').style.setProperty('--at', pct.toFixed(2) + '%');
   const fast = `Speed ${(run.speed / run.pace.speed[0]).toFixed(1)}×`;
   if ($('speed').textContent !== fast) $('speed').textContent = fast;
-  const text = left() ? `${left().toLocaleString()} m to the ferry` : 'You made it';
+  const text = left() ? `${left().toLocaleString()} m to the ${map.ride}` : 'You made it';
   if ($('way-text').textContent !== text) $('way-text').textContent = text;
   if ($('way').getAttribute('aria-valuenow') !== String(Math.floor(pct))) $('way').setAttribute('aria-valuenow', Math.floor(pct));
 }
+const bestOn = m => store.get('best-' + m.id, m.id === 'pier' ? store.get('best', 0) : 0);
 function finish(won = false) {
-  const bonus = won ? 250 + run.lives * 100 : 0, s = score() + bonus, best = store.get('best', 0);
+  const bonus = won ? 250 + run.lives * 100 : 0, s = score() + bonus, best = bestOn(map);
   setState('over');
   if (!won) sfx.over();
   hint('');
-  $('over-title').textContent = won ? 'You caught the ferry' : 'Missed the ferry';
+  $('over-title').textContent = won ? `You caught the ${map.ride}` : `Missed the ${map.ride}`;
   $('final').textContent = s.toLocaleString();
   const metres = Math.min(run.length, Math.floor(run.dist));
   $('final-detail').textContent = (won ? `All ${metres.toLocaleString()} metres, ${run.pearls} pearls and a ${bonus} finish bonus.` : `You were ${left().toLocaleString()} metres away, with ${run.pearls} pearls.`)
     + (s > best ? ' New best!' : ` Best: ${best.toLocaleString()}`);
   $('hands').hidden = !useCam;
-  if (s > best) store.set('best', s);
+  if (s > best) store.set('best-' + map.id, s);
+  run.won = won;
+  const after = MAPS[(MAPS.indexOf(map) + 1) % MAPS.length];
+  $('next').hidden = !won;
+  $('next').textContent = `Next map: ${after.name}`;
+  $('again').classList.toggle('main', !won);
+  $('hands').textContent = won ? 'Raise both hands for the next map' : 'Raise both hands to run again';
 }
 function toMenu(msg = '') {
   tracker.close();
@@ -194,9 +208,23 @@ function toMenu(msg = '') {
   useCam = false;
   big(''); hint('');
   $('note').textContent = msg;
+  setMap(map);
   newRun();
   setState('menu');
 }
+
+/* ---------- maps ---------- */
+function setMap(next) {
+  map = next;
+  store.set('map', map.id);
+  $('map-' + map.id).checked = true;
+  const best = bestOn(map);
+  $('map-name').textContent = map.name;
+  $('map-best').textContent = best ? `Best ${best.toLocaleString()}` : `Catch the ${map.ride}`;
+  $('goal-icon').innerHTML = map.icon;
+  $('way').style.setProperty('--hat', map.hat);
+}
+function nextMap() { setMap(MAPS[(MAPS.indexOf(map) + 1) % MAPS.length]); begin(); }
 
 let countLeft = 0, shown = 0, holdStart = 0;
 function countdown() { countLeft = 3; shown = 0; hint(''); setState('count'); }
@@ -278,7 +306,7 @@ function frame(now) {
     const at = world.stretchAt(run.dist);
     if (at !== run.stretch) { run.stretch = at; run.named = 2.5; }
     run.named -= dt;
-    hint(run.named > 0 ? STRETCHES[at].name : run.magnet > 0 ? `Pearl magnet ${Math.ceil(run.magnet)}` : run.double > 0 ? `Double pearls ${Math.ceil(run.double)}` : '');
+    hint(run.named > 0 ? map.stretches[at].name : run.magnet > 0 ? `Pearl magnet ${Math.ceil(run.magnet)}` : run.double > 0 ? `Double pearls ${Math.ceil(run.double)}` : '');
     if (run.dist >= run.length) { run.coast = 0; hint(''); big(''); sfx.horn(); setState('won'); }
     else
     if (useCam && tracker.missingFor > 1000) { setState('lost'); hint('Step back into view'); }
@@ -289,7 +317,7 @@ function frame(now) {
     speed = Math.max(0, run.length + 11.5 - run.dist) * 1.6;
     if (run.coast > 2.6) finish(true);
   }
-  if (state === 'over' && useCam && tracker.handsHeld(700)) begin();
+  if (state === 'over' && useCam && tracker.handsHeld(700)) run.won ? nextMap() : begin();
 
   // Move
   const d = speed * dt, target = lane * LANE;
@@ -348,6 +376,7 @@ $('pause').onclick = pauseGame;
 $('resume').onclick = resume;
 $('recentre').onclick = () => calibrate(false);
 $('again').onclick = begin;
+$('next').onclick = nextMap;
 $('quit').onclick = $('home').onclick = () => toMenu();
 $('mute').onclick = () => {
   setMuted(!sound.muted);
@@ -364,7 +393,14 @@ if (Date.now() - store.get('asked', 0) < 60000) $('note').textContent = 'If you 
 store.set('asked', 0);
 
 // Read-only view of the game for tests.
-Object.defineProperty(window, 'pier', { get: () => ({ state, lane, x, run, items, tracker, step, world }) });
+Object.defineProperty(window, 'game', { get: () => ({ state, lane, x, run, items, tracker, step, world, map, MAPS, setMap }) });
+
+// A link ending in #snow, #desert, #city or #moon opens on that map.
+$('maps').insertAdjacentHTML('beforeend', MAPS.map(m => `<label title="${m.name}"><input type="radio" name="map" id="map-${m.id}" value="${m.id}" aria-label="${m.name}"><span style="background:linear-gradient(${m.stretches[0].sky})"><svg viewBox="0 0 48 32" aria-hidden="true">${m.icon}</svg></span></label>`).join(''));
+const find = id => MAPS.find(m => m.id === id);
+for (const m of MAPS) $('map-' + m.id).onchange = () => { setMap(m); newRun(); };
+addEventListener('hashchange', () => { const m = find(location.hash.slice(1)); if (m && state === 'menu') { setMap(m); newRun(); } });
+setMap(find(location.hash.slice(1)) ?? find(store.get('map', '')) ?? MAPS[0]);
 
 newRun();
 requestAnimationFrame(frame);

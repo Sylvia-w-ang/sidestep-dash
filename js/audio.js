@@ -41,15 +41,16 @@ export const sfx = {
 
 // The tune is made up bar by bar as you run. Every bar is remembered, and one that has
 // already been played in this run is never played again.
-const SCALE = [0, 2, 4, 7, 9], CHORDS = [0, 5, 7, 9, 2, 4];
+let style = { scale: [0, 2, 4, 7, 9], beat: 0.165, low: 0, voices: ['triangle'] }; // each map brings its own
+const CHORDS = [0, 5, 7, 9, 2, 4];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let heard = new Set(), bars = 0, spot = 5;
 export const played = [];
-export function newTune() { heard = new Set(); bars = 0; played.length = 0; }
+export function newTune(next) { style = next; heard = new Set(); bars = 0; played.length = 0; }
 
 function writeBar() {
   for (;;) {
-    const root = pick(CHORDS), bass = [], tune = [];
+    const root = Math.random() < 0.5 ? pick(CHORDS.slice(0, 2)) : pick(style.scale), bass = [], tune = [];
     let at = spot;
     for (let i = 0; i < 8; i++) {
       bass.push(i === 0 ? root : Math.random() < 0.5 ? root + pick([0, 7, 12]) : null);
@@ -69,12 +70,12 @@ export function music(on) {
   next = now() + 0.05;
   timer = setInterval(() => {
     while (next < now() + 0.15) {
-      const { bass, tune } = writeBar(), key = [-2, 0, 3, -4, 1, 5][Math.floor(bars / 9) % 6], beat = 0.165 - Math.min(0.025, bars * 0.0004);
-      const voice = ['triangle', 'square', 'sine'][Math.floor(bars / 6) % 3];
+      const { bass, tune } = writeBar(), key = [-2, 0, 3, -4, 1, 5][Math.floor(bars / 9) % 6] + style.low, beat = style.beat - Math.min(0.025, bars * 0.0004);
+      const voice = style.voices[Math.floor(bars / 6) % 3];
       for (let i = 0; i < 8; i++) {
         const t = next + i * beat;
         if (bass[i] !== null) note(hz(bass[i] + key - 12), t, 0.2, 'triangle', 0.16);
-        if (tune[i] !== null) note(hz(SCALE[tune[i] % 5] + 12 * Math.floor(tune[i] / 5) + key), t, 0.17, voice, voice === 'square' ? 0.03 : 0.08);
+        if (tune[i] !== null) note(hz(style.scale[tune[i] % 5] + 12 * Math.floor(tune[i] / 5) + key), t, 0.17, voice, voice === 'square' || voice === 'sawtooth' ? 0.03 : 0.08);
         if (i % 4 === 2) note(5200, t, 0.03, 'square', 0.015);
       }
       next += beat * 8;

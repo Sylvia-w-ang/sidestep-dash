@@ -2,23 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Pier Pressure</title>
-<meta name="claude:search" content="A three-lane runner with a finish line, played with your body. The webcam follows you as you step left and right, and a swimmer on a sunny seaside boardwalk changes lane with you to dodge crates, barrels, crabs and carts, collect pearls and catch the ferry before a progress bar runs out. Low-poly 3D in coral, teal and honey. Also plays with arrow keys or swipes. Motion-controlled arcade game, exergame.">
+<title>Sidestep Dash</title>
+<meta name="claude:search" content="A three-lane runner played with your body. The webcam follows you as you step left and right, and a caped athlete changes lane with you to dodge obstacles, collect pearls and catch the last ride out. Five low-poly 3D maps: seaside pier, snowy peaks, desert canyon, rooftop city and moon base. Also plays with arrow keys or swipes. Motion-controlled arcade game, exergame.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Figtree:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-state="menu">
-<canvas id="view" aria-label="Game view: a swimmer running along a pier"></canvas>
+<canvas id="view" aria-label="Game view: an athlete running along a three-lane path"></canvas>
 
 <header id="hud">
   <p class="score"><b id="score">0</b><span id="pearls">0 pearls</span></p>
-  <div id="way" role="progressbar" aria-label="Distance along the pier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="way" role="progressbar" aria-label="Distance along the route" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <p class="way-line"><b id="way-text">7,000 m to the ferry</b><b id="speed">Speed 1.0×</b></p>
     <div class="track"><i class="done"></i>
-      <svg class="me" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="#b9724a"/><path d="M4 17a12 12 0 0 1 24 0z" fill="#e8412f"/><rect x="14" y="4" width="4" height="13" fill="#fff6e6"/><rect x="4" y="16" width="24" height="3.5" fill="#12343b"/></svg>
-      <svg class="boat" viewBox="0 0 48 32" aria-hidden="true"><path d="M2 19h44l-6 11H9z" fill="#e8412f"/><path d="M9 11h28v8H9z" fill="#0d7377"/><path d="M14 14h4v3h-4zM21 14h4v3h-4zM28 14h4v3h-4z" fill="#ffc94d"/><path d="M20 2h6v9h-6z" fill="#12343b"/></svg>
+      <svg class="me" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="#b9724a"/><path d="M4 17a12 12 0 0 1 24 0z" fill="var(--hat,#e8412f)"/><rect x="14" y="4" width="4" height="13" fill="#fff6e6"/><rect x="4" y="16" width="24" height="3.5" fill="#12343b"/></svg>
+      <svg class="boat" id="goal-icon" viewBox="0 0 48 32" aria-hidden="true"></svg>
     </div>
   </div>
   <p id="lives" role="img" aria-label="3 lives left"></p>
@@ -27,8 +27,11 @@
 </header>
 
 <section id="menu" class="panel">
-  <h1>Pier Pressure</h1>
-  <p class="lead">The last ferry is leaving. Step left and right in front of your camera to dodge everything on the pier and catch it.</p>
+  <h1>Sidestep Dash</h1>
+  <p class="lead">Your ride is leaving. Step left and right in front of your camera to dodge everything in the way and catch it.</p>
+  <fieldset id="maps">
+    <legend><span id="map-name">Seaside pier</span><span id="map-best">Catch the ferry</span></legend>
+  </fieldset>
   <button id="play-cam" class="main" type="button">Play with camera</button>
   <button id="play-keys" type="button">Play with keys or swipes</button>
   <p id="note" role="status"></p>
@@ -60,10 +63,11 @@
 </section>
 
 <section id="over" class="panel mid">
-  <h2 id="over-title">Missed the ferry</h2>
+  <h2 id="over-title">Missed your ride</h2>
   <p class="final" id="final">0</p>
   <p id="final-detail"></p>
   <p id="hands" class="lead">Raise both hands to run again</p>
+  <button id="next" class="main" type="button" hidden>Next map</button>
   <button id="again" class="main" type="button">Run again</button>
   <button id="home" type="button">Back to start</button>
 </section>

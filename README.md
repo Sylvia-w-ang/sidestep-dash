@@ -1,5 +1,7 @@
 # Sidestep Dash
 
+Play it: https://sylvia-w-ang.github.io/sidestep-dash/
+
 A three-lane runner you play by stepping left and right in front of a webcam. Five maps, one set of rules: Seaside pier, Snowy peaks, Desert canyon, Rooftop city and Moon base. Reach the ride waiting at the end before you lose three lives; a bar at the top shows how far is left. Static site, no build step.
 
     python3 -m http.server 8000    # then open http://localhost:8000

@@ -82,6 +82,7 @@ function newRun() {
   tracker.lane = 0;
   world.reset(map, p.metres);
   newTune(map.tune);
+  $('best').textContent = `Best ${bestOn(map) ? bestOn(map).toLocaleString() : '–'}`;
   showHud();
   showWay();
 }
@@ -182,7 +183,9 @@ function showWay() {
   if ($('way-text').textContent !== text) $('way-text').textContent = text;
   if ($('way').getAttribute('aria-valuenow') !== String(Math.floor(pct))) $('way').setAttribute('aria-valuenow', Math.floor(pct));
 }
+// Best scores live in this browser's storage, one for each map.
 const bestOn = m => store.get('best-' + m.id, m.id === 'pier' ? store.get('best', 0) : 0);
+function saveBest(s) { if (s > bestOn(map)) store.set('best-' + map.id, s); }
 function finish(won = false) {
   const bonus = won ? 250 + run.lives * 100 : 0, s = score() + bonus, best = bestOn(map);
   setState('over');
@@ -194,7 +197,7 @@ function finish(won = false) {
   $('final-detail').textContent = (won ? `All ${metres.toLocaleString()} metres, ${run.pearls} pearls and a ${bonus} finish bonus.` : `You were ${left().toLocaleString()} metres away, with ${run.pearls} pearls.`)
     + (s > best ? ' New best!' : ` Best: ${best.toLocaleString()}`);
   $('hands').hidden = !useCam;
-  if (s > best) store.set('best-' + map.id, s);
+  saveBest(s);
   run.won = won;
   const after = MAPS[(MAPS.indexOf(map) + 1) % MAPS.length];
   $('next').hidden = !won;
@@ -203,6 +206,7 @@ function finish(won = false) {
   $('hands').textContent = won ? 'Raise both hands for the next map' : 'Raise both hands to run again';
 }
 function toMenu(msg = '') {
+  if (state !== 'menu') saveBest(score()); // leaving partway still counts
   tracker.close();
   $('cam').hidden = true;
   useCam = false;
@@ -218,9 +222,8 @@ function setMap(next) {
   map = next;
   store.set('map', map.id);
   $('map-' + map.id).checked = true;
-  const best = bestOn(map);
   $('map-name').textContent = map.name;
-  $('map-best').textContent = best ? `Best ${best.toLocaleString()}` : `Catch the ${map.ride}`;
+  $('map-goal').textContent = `Catch the ${map.ride}`;
   $('goal-icon').innerHTML = map.icon;
   $('way').style.setProperty('--hat', map.hat);
 }

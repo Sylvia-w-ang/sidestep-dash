@@ -78,7 +78,7 @@ Every map has the same rules and its own scenery, obstacles, music, outfit and f
 | Each pearl | 10 |
 | Reaching the finish | 250, plus 100 for each life left |
 
-Your best score on each map is saved in your browser.
+Your best score on each map is saved on your device and shown in the top left box while you play. Each device, and each browser on it, keeps its own.
 
 **Bonuses:** each one appears three times in a run.
 

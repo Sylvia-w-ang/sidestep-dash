@@ -168,11 +168,13 @@ sidestep-dash/
 | Default step size | The `0.55` next to `reach` in `js/game.js` |
 | A map's colours, areas, obstacles or music | Its file in `js/maps/` |
 
+**After changing any file**, raise every `v=` number in `index.html` to the same new number, for example with find and replace. Browsers then fetch all the new files together instead of mixing them with saved old ones.
+
 **To add a map:**
 
 1. Copy a file in `js/maps/` and give it a new `id`, `name` and `ride`.
 2. Change its areas, scenery, obstacles, finish and outfit. Keep six areas.
-3. Import it and add it to the list in `js/maps/index.js`. It then appears on the start screen.
+3. Import it and add it to the list in `js/maps/index.js`, and add its file to the import map in `index.html`. It then appears on the start screen.
 
 ## Credits and licences
 

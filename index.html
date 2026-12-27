@@ -6,8 +6,26 @@
 <meta name="claude:search" content="A three-lane runner played with your body. The webcam follows you as you step left and right, and a caped athlete changes lane with you to dodge obstacles, collect pearls and catch the last ride out. Five low-poly 3D maps: seaside pier, snowy peaks, desert canyon, rooftop city and moon base. Also plays with arrow keys or swipes. Motion-controlled arcade game, exergame.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Figtree:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="style.css?v=9">
+<!-- Raise every v= number together when any file changes, so browsers never mix old and new files. -->
+<script type="importmap">
+{
+ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "./js/audio.js": "./js/audio.js?v=9",
+  "./js/maps/city.js": "./js/maps/city.js?v=9",
+  "./js/maps/desert.js": "./js/maps/desert.js?v=9",
+  "./js/maps/index.js": "./js/maps/index.js?v=9",
+  "./js/maps/moon.js": "./js/maps/moon.js?v=9",
+  "./js/maps/pier.js": "./js/maps/pier.js?v=9",
+  "./js/maps/snow.js": "./js/maps/snow.js?v=9",
+  "./js/props.js": "./js/props.js?v=9",
+  "./js/shapes.js": "./js/shapes.js?v=9",
+  "./js/tracker.js": "./js/tracker.js?v=9",
+  "./js/world.js": "./js/world.js?v=9"
+ }
+}
+</script>
 </head>
 <body data-state="menu">
 <canvas id="view" aria-label="Game view: an athlete running along a three-lane path"></canvas>
@@ -72,6 +90,6 @@
   <button id="home" type="button">Back to start</button>
 </section>
 
-<script type="module" src="js/game.js"></script>
+<script type="module" src="js/game.js?v=9"></script>
 </body>
 </html>
